@@ -1,0 +1,116 @@
+# ============================================================
+# 企业私有化 RAG 智能问答知识库系统 - docker-compose.yml
+# 一键启动：docker-compose up -d
+# ============================================================
+
+version: "3.8"
+
+services:
+  # ==================== llama.cpp 推理服务 ====================
+  llm-server:
+    image: ghcr.io/ggerganov/llama.cpp:server
+    container_name: rag-llm-server
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    volumes:
+      # 挂载模型文件目录（将 .gguf 模型文件放在 ./models 下）
+      - ./models:/models:ro
+    command:
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8081"
+      - "-m"
+      - "/models/qwen2-7b-instruct-q4_k_m.gguf"
+      - "-c"
+      - "4096"
+      - "-ngl"
+      - "0"
+      - "--temp"
+      - "0.1"
+      - "--chat-template"
+      - "qwen"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - rag-network
+
+  # ==================== RAG 应用服务 ====================
+  rag-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-enterprise-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"   # FastAPI 服务
+      - "7860:7860"   # Gradio Web UI
+    volumes:
+      # 挂载数据目录（持久化向量库和日志）
+      - ./data:/app/data
+      # 挂载模型目录（共享嵌入模型和重排模型）
+      - ./models:/app/models:ro
+    environment:
+      # 模型路径
+      - EMBEDDING_MODEL_PATH=/app/models/bge-large-zh-v1.5
+      - RERANKER_MODEL_PATH=/app/models/bge-reranker-large
+      - LLM_MODEL_PATH=/app/models/qwen2-7b-instruct-q4_k_m.gguf
+      # LLM 服务地址（指向 llm-server 容器）
+      - LLM_SERVER_HOST=llm-server
+      - LLM_SERVER_PORT=8081
+      - LLAMA_CPP_BIN=/bin/true
+      # 向量库
+      - CHROMA_PERSIST_DIR=/app/data/vector_db
+      # API 配置
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - API_KEYS=${API_KEYS:-sk-rag-enterprise-admin-key-2024}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123456}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-this-to-a-random-secret-key}
+      # 日志
+      - LOG_DIR=/app/data/logs
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      # 其他配置
+      - VECTOR_TOP_K=10
+      - RERANK_TOP_N=5
+      - CHUNK_SIZE=500
+      - CHUNK_OVERLAP=50
+      - MAX_UPLOAD_SIZE_MB=50
+      - ENABLE_DESENSITIZE=true
+    depends_on:
+      llm-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - rag-network
+
+  # ==================== 可选：Ollama 替代方案 ====================
+  # 如果不想使用 llama.cpp，可以启用 Ollama 服务
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: rag-ollama
+  #   restart: unless-stopped
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ./ollama_data:/root/.ollama
+  #   networks:
+  #     - rag-network
+
+networks:
+  rag-network:
+    driver: bridge
+
+volumes:
+  rag-data:
+    driver: local

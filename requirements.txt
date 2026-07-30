@@ -1,0 +1,51 @@
+# ============================================================
+# 企业私有化RAG智能问答知识库系统 - Python依赖
+# Python 3.14 兼容版本（去掉版本锁定，pip 自动匹配）
+# ============================================================
+
+# -------------------- Web框架 --------------------
+fastapi
+uvicorn[standard]
+python-multipart
+
+# -------------------- 文档解析 --------------------
+PyPDF2
+python-docx
+openpyxl
+pandas
+# markitdown  # Python 3.14 暂不支持，Markdown 文件会回退到直接读取
+# unstructured  # Python 3.14 暂不支持，PDF 使用 PyPDF2 解析
+
+# -------------------- 文本处理 --------------------
+langchain
+langchain-text-splitters
+langchain-community
+
+# -------------------- 向量数据库 --------------------
+chromadb
+
+# -------------------- 嵌入模型 (Transformers) --------------------
+torch
+transformers
+sentence-transformers
+
+# -------------------- API客户端 --------------------
+httpx
+openai
+
+# -------------------- 安全与鉴权 --------------------
+python-jose[cryptography]
+passlib[bcrypt]
+python-dotenv
+
+# -------------------- 前端UI --------------------
+gradio
+
+# -------------------- 工具库 --------------------
+tqdm
+numpy
+scikit-learn
+simhash
+
+# -------------------- 日志 --------------------
+loguru
