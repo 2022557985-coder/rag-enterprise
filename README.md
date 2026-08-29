@@ -1,34 +1,34 @@
-# 企业私有化 RAG 智能问答知识库系统
+# 私有化部署的 RAG 问答知识库系统
 
-基于 RAG（检索增强生成）的企业级私有化智能问答知识库系统，完全本地部署，数据不出网。
+基于 RAG（检索增强生成）的私有化问答知识库系统，支持完全本地部署，数据无需上传到公网。
 
 ## 功能特性
 
-- **完全私有化部署**：所有文档、向量、大模型均本地运行，不上传任何数据至公网
-- **杜绝模型幻觉**：回答强制引用检索到的原文文档、文件名、片段溯源
+- **完全私有化部署**：所有文档、向量、大模型均在本地运行，不向公网上传任何数据
+- **回答可溯源**：回答强制引用检索到的原文片段、文件名与页码，便于核对来源，降低凭空生成内容的风险
 - **多格式文档支持**：PDF、Word、Excel、Markdown、TXT 批量上传解析
-- **智能 RAG 问答**：检索 → 重排序 → 大模型生成 → 引用溯源
-- **多轮对话记忆**：支持上下文记忆的多轮对话
-- **RBAC 权限管理**：管理员/普通员工角色分离
+- **RAG 问答**：检索 → 重排序 → 大模型生成 → 引用溯源
+- **多轮对话记忆**：支持带上下文记忆的多轮对话
+- **RBAC 权限管理**：管理员 / 普通员工角色分离
 - **OpenAI 兼容接口**：对外提供标准 `/v1/chat/completions` 接口
-- **Docker 一键部署**：`docker-compose up -d` 即可上线
+- **Docker 部署**：`docker-compose up -d` 即可启动服务
 
 ## 技术栈
 
 | 层级 | 技术选型 |
-|------|---------|
-| 文档解析 | Unstructured-IO, PyPDF2, python-docx, MarkItDown, openpyxl |
-| 文本处理 | RecursiveCharacterTextSplitter, SimHash 去重, 正则脱敏 |
-| 向量检索 | BGE-large-zh-v1.5 嵌入模型, Chroma 向量库 |
+|------|----------|
+| 文档解析 | Unstructured-IO、PyPDF2、python-docx、MarkItDown、openpyxl |
+| 文本处理 | RecursiveCharacterTextSplitter、SimHash 去重、正则脱敏 |
+| 向量检索 | BGE-large-zh-v1.5 嵌入模型、Chroma 向量库 |
 | 重排序 | BGE-Reranker-large |
-| 大模型推理 | llama.cpp + Qwen2-7B-Instruct (GGUF 4bit量化) |
+| 大模型推理 | llama.cpp + Qwen2-7B-Instruct（GGUF 4bit 量化） |
 | 后端服务 | FastAPI + JWT 鉴权 + 限流 + 日志 |
 | 前端界面 | Gradio 管理后台 |
 | 容器化部署 | Docker + docker-compose |
 
 ## 项目目录结构
 
-```
+```text
 rag-enterprise/
 ├── config/                          # 配置管理
 │   ├── __init__.py
@@ -39,35 +39,35 @@ rag-enterprise/
 ├── text_splitter/                   # 文本处理层
 │   ├── __init__.py
 │   ├── chunker.py                   # 递归分块 + 语义分块
-│   ├── deduplicator.py             # SimHash 文本去重
-│   └── desensitizer.py             # 敏感数据脱敏
+│   ├── deduplicator.py              # SimHash 文本去重
+│   └── desensitizer.py              # 敏感数据脱敏
 ├── vector_store/                    # 向量检索层
 │   ├── __init__.py
-│   ├── embeddings.py               # BGE-large 嵌入模型
-│   ├── store.py                    # Chroma 向量库封装
-│   └── reranker.py                 # BGE-Reranker 重排序
+│   ├── embeddings.py                # BGE-large 嵌入模型
+│   ├── store.py                     # Chroma 向量库封装
+│   └── reranker.py                  # BGE-Reranker 重排序
 ├── llm_infer/                       # LLM 推理层
 │   ├── __init__.py
-│   ├── server.py                   # llama.cpp 服务管理
-│   └── client.py                   # OpenAI 兼容客户端
+│   ├── server.py                    # llama.cpp 服务管理
+│   └── client.py                    # OpenAI 兼容客户端
 ├── rag_chain/                       # RAG 完整链路
 │   ├── __init__.py
-│   └── chain.py                    # 检索→重排→生成→引用
+│   └── chain.py                     # 检索 → 重排 → 生成 → 引用
 ├── api_server/                      # 后端 API 服务
 │   ├── __init__.py
-│   ├── main.py                     # FastAPI 主入口
-│   ├── auth.py                     # AK 鉴权 + RBAC 权限
-│   ├── routes.py                   # 全部 API 路由
-│   ├── models.py                   # Pydantic 数据模型
-│   └── middleware.py              # 限流 + 请求队列 + 日志
+│   ├── main.py                      # FastAPI 主入口
+│   ├── auth.py                      # AK 鉴权 + RBAC 权限
+│   ├── routes.py                    # 全部 API 路由
+│   ├── models.py                    # Pydantic 数据模型
+│   └── middleware.py                # 限流 + 请求队列 + 日志
 ├── web_ui/                          # Gradio 前端
 │   ├── __init__.py
-│   └── app.py                      # 管理后台页面
+│   └── app.py                       # 管理后台页面
 ├── utils/                           # 工具模块
 │   ├── __init__.py
-│   ├── logger.py                   # 日志持久化
-│   ├── desensitize.py             # 脱敏工具函数
-│   └── auth_utils.py              # 权限工具函数
+│   ├── logger.py                    # 日志持久化
+│   ├── desensitize.py               # 脱敏工具函数
+│   └── auth_utils.py                # 权限工具函数
 ├── data/                            # 数据目录（运行时生成）
 │   ├── documents/                   # 上传文档存储
 │   ├── vector_db/                   # Chroma 向量库持久化
@@ -75,8 +75,8 @@ rag-enterprise/
 ├── models/                          # 模型文件目录
 ├── .env                             # 环境变量配置
 ├── Dockerfile                       # Docker 镜像构建
-├── docker-compose.yml              # 一键容器化启动
-├── requirements.txt                # Python 依赖
+├── docker-compose.yml               # 一键容器化启动
+├── requirements.txt                 # Python 依赖
 ├── main.py                          # 项目总入口
 └── README.md                        # 本文档
 ```
@@ -86,8 +86,8 @@ rag-enterprise/
 ### 系统要求
 
 - Python 3.10+
-- 内存：建议 16GB+（运行 Qwen-7B 量化模型需要）
-- 硬盘：建议 20GB+（模型文件 + 向量库存储）
+- 内存：建议 16 GB 及以上（运行 Qwen-7B 量化模型需要）
+- 硬盘：建议 20 GB 及以上（模型文件 + 向量库存储）
 - 操作系统：Linux / macOS / Windows（WSL2）
 
 ### 模型下载
@@ -95,15 +95,16 @@ rag-enterprise/
 部署前需下载以下模型文件到 `models/` 目录：
 
 #### 1. BGE-large-zh-v1.5 嵌入模型
+
 ```bash
-# 方式1：使用 HuggingFace 镜像
+# 方式一：使用 HuggingFace 镜像
 pip install huggingface_hub
 python -c "
 from huggingface_hub import snapshot_download
 snapshot_download('BAAI/bge-large-zh-v1.5', local_dir='./models/bge-large-zh-v1.5')
 "
 
-# 方式2：使用 ModelScope 镜像（国内推荐）
+# 方式二：使用 ModelScope 镜像（国内推荐）
 pip install modelscope
 python -c "
 from modelscope import snapshot_download
@@ -112,6 +113,7 @@ snapshot_download('BAAI/bge-large-zh-v1.5', cache_dir='./models/bge-large-zh-v1.
 ```
 
 #### 2. BGE-Reranker-large 重排模型
+
 ```bash
 python -c "
 from huggingface_hub import snapshot_download
@@ -120,8 +122,9 @@ snapshot_download('BAAI/bge-reranker-large', local_dir='./models/bge-reranker-la
 ```
 
 #### 3. Qwen2-7B-Instruct GGUF 量化模型
+
 ```bash
-# 下载 Q4_K_M 量化版本（约 4.4GB，推荐）
+# 下载 Q4_K_M 量化版本（约 4.4 GB，推荐）
 # HuggingFace 地址: https://huggingface.co/Qwen/Qwen2-7B-Instruct-GGUF
 wget https://huggingface.co/Qwen/Qwen2-7B-Instruct-GGUF/resolve/main/qwen2-7b-instruct-q4_k_m.gguf \
   -O ./models/qwen2-7b-instruct-q4_k_m.gguf
@@ -198,7 +201,7 @@ python main.py ui     # 仅启动 Web UI
 ### 方式三：文档批量入库
 
 ```bash
-# 将 ./docs 目录下的所有文档入库存
+# 将 ./docs 目录下的所有文档批量入库
 python main.py ingest ./docs
 ```
 
@@ -300,23 +303,23 @@ def query_rag(question):
 
 ## 配置说明
 
-主要配置项见 `.env` 文件，关键参数说明：
+主要配置项见 `.env` 文件，关键参数说明如下：
 
 | 参数 | 说明 | 默认值 |
-|------|-----|--------|
+|------|------|--------|
 | CHUNK_SIZE | 文本分块大小 | 500 |
 | CHUNK_OVERLAP | 分块重叠大小 | 50 |
 | VECTOR_TOP_K | 向量检索返回数 | 10 |
 | RERANK_TOP_N | 重排后返回数 | 5 |
 | SIMILARITY_THRESHOLD | 相似度阈值 | 0.35 |
-| LLM_N_GPU_LAYERS | GPU 层数（0=CPU） | 0 |
+| LLM_N_GPU_LAYERS | GPU 层数（0 = CPU） | 0 |
 | RATE_LIMIT_PER_MINUTE | 每分钟请求限制 | 60 |
 | MAX_UPLOAD_SIZE_MB | 上传文件最大 MB | 50 |
 
 ## API 接口列表
 
 | 方法 | 路径 | 说明 | 权限 |
-|-----|------|-----|------|
+|------|------|------|------|
 | POST | `/api/auth/login` | 用户登录 | 公开 |
 | POST | `/api/chat` | RAG 问答 | 登录用户 |
 | POST | `/api/chat/stream` | 流式问答 | 登录用户 |
